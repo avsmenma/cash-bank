@@ -476,16 +476,14 @@ class BankReconcileService
             $phantomIds = [];
             foreach ($dbAvailable as $dbId => $cand) {
                 if ($cand->id_sumber_dana && isset($csvSumberDanaIds[$cand->id_sumber_dana])) {
-                    if (empty($cand->agenda_tahun) && empty($cand->no_bukti)) {
-                        $phantomIds[] = $dbId;
-                        $deletedPhantomDetails[] = [
-                            'id' => $dbId,
-                            'tanggal' => $cand->tanggal,
-                            'uraian' => substr((string) $cand->uraian, 0, 40),
-                            'nominal' => (float) $cand->debet,
-                            'action' => 'deleted_phantom',
-                        ];
-                    }
+                    $phantomIds[] = $dbId;
+                    $deletedPhantomDetails[] = [
+                        'id' => $dbId,
+                        'tanggal' => $cand->tanggal,
+                        'uraian' => substr((string) $cand->uraian, 0, 40),
+                        'nominal' => (float) $cand->debet,
+                        'action' => (empty($cand->agenda_tahun) && empty($cand->no_bukti)) ? 'deleted_phantom' : 'deleted_unmatched_csv',
+                    ];
                 }
             }
 
@@ -874,16 +872,19 @@ class BankReconcileService
             $phantomIds = [];
             foreach ($dbAvailable as $dbId => $cand) {
                 if ($cand->id_sumber_dana && isset($csvSumberDanaIds[$cand->id_sumber_dana])) {
-                    if (empty($cand->agenda_tahun) && empty($cand->no_bukti) && empty($cand->dokumen_id)) {
-                        $phantomIds[] = $dbId;
-                        $deletedPhantomDetails[] = [
-                            'id' => $dbId,
-                            'tanggal' => $cand->tanggal,
-                            'uraian' => substr((string) $cand->uraian, 0, 40),
-                            'nominal' => (float) $cand->kredit,
-                            'action' => 'deleted_phantom',
-                        ];
+                    // Jangan hapus jika terhubung ke dokumen internal Agenda Online yang aktif
+                    if (!empty($cand->dokumen_id)) {
+                        continue;
                     }
+
+                    $phantomIds[] = $dbId;
+                    $deletedPhantomDetails[] = [
+                        'id' => $dbId,
+                        'tanggal' => $cand->tanggal,
+                        'uraian' => substr((string) $cand->uraian, 0, 40),
+                        'nominal' => (float) $cand->kredit,
+                        'action' => (empty($cand->agenda_tahun) && empty($cand->no_bukti)) ? 'deleted_phantom' : 'deleted_unmatched_csv',
+                    ];
                 }
             }
 

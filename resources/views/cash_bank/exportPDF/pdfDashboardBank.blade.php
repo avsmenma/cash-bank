@@ -78,15 +78,14 @@
     {{-- HEADER UTAMA --}}
     <thead>
         <tr>
-            <th class="bg-header" colspan="2">Saldo Kas &amp; Bank</th>
-            <th class="bg-header" style="min-width:140px;">
+            <th class="bg-header text-center" colspan="4" style="padding: 10px 8px; font-size: 14.5px; text-transform: uppercase; letter-spacing: 0.5px;">
+                Saldo Kas &amp; Bank
                 @if(!empty($labelFilter) && $labelFilter !== 'Semua Waktu (Seluruh Data)')
-                    {{ $labelFilter }}
-                @else
-                    Tanggal
+                    <div style="font-size: 11.5px; font-weight: normal; margin-top: 3px; text-transform: none; letter-spacing: normal;">
+                        Periode: {{ $labelFilter }}
+                    </div>
                 @endif
             </th>
-            <th class="bg-header" style="min-width:140px;">Nilai (Rp)</th>
         </tr>
         <tr>
             <th class="bg-subheader text-center" style="width:40px;">No.</th>

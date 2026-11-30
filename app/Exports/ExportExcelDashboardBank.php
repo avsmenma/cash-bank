@@ -75,13 +75,12 @@ class ExportExcelDashboardBank implements WithEvents, ShouldAutoSize
                 $sheet->getColumnDimension('E')->setWidth(22);
 
                 // ===================== ROW 1: HEADER UTAMA =====================
-                $sheet->mergeCells('A1:B1');
-                $sheet->setCellValue('A1', 'Saldo Kas & Bank');
-                $tanggalHeader = (!empty($this->labelFilter) && $this->labelFilter !== 'Semua Waktu (Seluruh Data)')
-                    ? $this->labelFilter
-                    : 'Tanggal';
-                $sheet->setCellValue('C1', $tanggalHeader);
-                $sheet->setCellValue('D1', 'Nilai (Rp)');
+                $sheet->mergeCells('A1:D1');
+                $titleText = 'SALDO KAS & BANK';
+                if (!empty($this->labelFilter) && $this->labelFilter !== 'Semua Waktu (Seluruh Data)') {
+                    $titleText .= ' (' . $this->labelFilter . ')';
+                }
+                $sheet->setCellValue('A1', $titleText);
 
                 $headerStyle = [
                     'font'      => ['bold' => true],

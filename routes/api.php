@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AdminDashboardController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\SyncController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 | Cash Bank Desktop REST API v1
 |--------------------------------------------------------------------------
 | Non-destructive stateless Bearer token API for Cash Bank Desktop (Rust/Tauri v2).
-| Routing Safety Rules enforced: static routes before dynamic, explicit ->whereNumber().
+| Routing Safety Rules enforced: static routes before dynamic, explicit constraints.
 */
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -24,6 +25,17 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware(['cashbank.token'])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    });
+
+    // Strict Admin Role Gate — Local-First SQLite Sync API
+    Route::middleware(['cashbank.token:admin'])->prefix('admin/sync')->name('admin.sync.')->group(function () {
+        Route::get('/master', [SyncController::class, 'master'])->name('master');
+        Route::get('/stream/{table}', [SyncController::class, 'stream'])
+            ->whereIn('table', ['bank_masuk', 'bank_keluars', 'cashflows'])
+            ->name('stream');
+        Route::get('/active-ids/{table}', [SyncController::class, 'activeIds'])
+            ->whereIn('table', ['bank_masuk', 'bank_keluars', 'cashflows'])
+            ->name('active-ids');
     });
 
     // Strict Admin Role Gate — Phase 1: All 5 Dashboard Menus

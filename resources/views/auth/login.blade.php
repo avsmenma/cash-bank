@@ -197,8 +197,8 @@
     }
   }
 
-  /* ===== DOMAIN ANNOUNCEMENT MODAL ===== */
-  #domainAnnouncementModal {
+  /* ===== PERMANENT DESKTOP DOWNLOAD MODAL ===== */
+  #desktopDownloadModal {
     z-index: 1060 !important;
   }
 
@@ -206,141 +206,163 @@
     z-index: 1050 !important;
   }
 
-  #domainAnnouncementModal .modal-content {
-    background: rgba(18, 26, 36, 0.94) !important;
+  #desktopDownloadModal .modal-content {
+    background: linear-gradient(160deg, rgba(11, 25, 44, 0.96), rgba(13, 59, 110, 0.94)) !important;
     backdrop-filter: blur(24px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-    border: 1px solid rgba(91, 218, 125, 0.45) !important;
+    border: 1px solid rgba(147, 197, 253, 0.35) !important;
     border-radius: 18px !important;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7) !important;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.72) !important;
     color: #ffffff;
     overflow: hidden;
   }
 
-  #domainAnnouncementModal .modal-header {
-    background: rgba(255, 255, 255, 0.04) !important;
+  #desktopDownloadModal .modal-header {
+    background: rgba(255, 255, 255, 0.05) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
     padding: 1.15rem 1.5rem !important;
+    align-items: center;
   }
 
-  #domainAnnouncementModal .modal-title {
+  #desktopDownloadModal .modal-title {
     color: #ffffff;
     font-weight: 700;
-    font-size: 1.1rem;
+    font-size: 1.08rem;
     display: flex;
     align-items: center;
+    gap: 0.55rem;
     letter-spacing: 0.2px;
   }
 
-  #domainAnnouncementModal .close {
-    color: rgba(255, 255, 255, 0.7);
+  #desktopDownloadModal .close {
+    color: rgba(255, 255, 255, 0.75);
     text-shadow: none;
-    opacity: 0.8;
+    opacity: 0.85;
     transition: all 0.2s ease;
     font-size: 1.5rem;
     line-height: 1;
-    padding: 0.5rem;
+    padding: 0.4rem;
   }
 
-  #domainAnnouncementModal .close:hover {
+  #desktopDownloadModal .close:hover {
     color: #ffffff;
     opacity: 1;
-    transform: scale(1.15);
+    transform: scale(1.12);
   }
 
-  .domain-box {
-    background: rgba(40, 167, 69, 0.12);
-    border: 1.5px dashed rgba(91, 218, 125, 0.55);
-    border-radius: 12px;
-    padding: 1.1rem 1.25rem;
-    margin: 1.1rem 0;
-    text-align: center;
-    position: relative;
-    box-shadow: inset 0 0 20px rgba(40, 167, 69, 0.08);
-  }
-
-  .domain-box .domain-label {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: rgba(255, 255, 255, 0.65);
-    font-weight: 600;
-    margin-bottom: 0.35rem;
-  }
-
-  .domain-box .domain-url {
-    font-family: 'Consolas', 'Courier New', monospace;
-    font-size: clamp(1rem, 3.8vw, 1.25rem);
-    font-weight: 700;
-    color: #5bda7d;
-    letter-spacing: 0.5px;
-    word-break: break-all;
-    display: block;
-    margin-bottom: 0.65rem;
-    text-shadow: 0 0 12px rgba(91, 218, 125, 0.35);
-  }
-
-  .domain-box .btn-copy-domain {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: #ffffff;
-    font-size: 0.8rem;
-    font-weight: 600;
-    border-radius: 6px;
-    padding: 0.35rem 0.95rem;
-    transition: all 0.2s ease;
+  .desktop-beta-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.4rem;
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: #fde68a;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 0.32rem 0.85rem;
+    border-radius: 999px;
   }
 
-  .domain-box .btn-copy-domain:hover {
-    background: rgba(40, 167, 69, 0.4);
-    border-color: #5bda7d;
-    color: #ffffff;
-    transform: translateY(-1px);
+  .desktop-hero-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    margin: 0 auto 0.85rem;
+    background: rgba(29, 104, 240, 0.22);
+    border: 1px solid rgba(147, 197, 253, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    color: #93c5fd;
+    box-shadow: 0 8px 24px rgba(29, 104, 240, 0.28);
   }
 
-  #domainAnnouncementModal .btn-dismiss {
-    background: linear-gradient(135deg, #28a745, #218838) !important;
-    border: none !important;
-    border-radius: 10px !important;
+  .desktop-subtitle {
+    font-size: 1rem;
     font-weight: 600;
-    font-size: 0.95rem;
+    color: #dbeafe;
+    margin-bottom: 1.15rem;
+  }
+
+  .btn-download-desktop {
+    background: linear-gradient(135deg, #1d68f0, #0d47a1) !important;
+    border: 1px solid rgba(147, 197, 253, 0.45) !important;
+    border-radius: 12px !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 0.98rem;
     letter-spacing: 0.3px;
-    padding: 0.65rem 1.5rem !important;
-    box-shadow: 0 4px 18px rgba(40, 167, 69, 0.45) !important;
-    transition: all 0.25s ease;
+    padding: 0.75rem 1.5rem !important;
+    box-shadow: 0 6px 22px rgba(29, 104, 240, 0.48) !important;
+    transition: all 0.22s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
   }
 
-  #domainAnnouncementModal .btn-dismiss:hover {
-    background: linear-gradient(135deg, #2ecc71, #28a745) !important;
-    box-shadow: 0 6px 24px rgba(40, 167, 69, 0.65) !important;
+  .btn-download-desktop:hover {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+    box-shadow: 0 8px 28px rgba(37, 99, 235, 0.65) !important;
     transform: translateY(-1px);
+    color: #ffffff !important;
   }
 
-  /* Checkbox Jangan Tampilkan Lagi */
-  #domainAnnouncementModal .custom-control-label {
-    cursor: pointer;
+  .desktop-note-box {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(147, 197, 253, 0.22);
+    border-radius: 12px;
+    padding: 0.9rem 1.05rem;
+    margin-top: 1.15rem;
+    text-align: left;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .desktop-note-box strong {
+    color: #fde68a;
+  }
+
+  #desktopDownloadModal .btn-continue-web {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border-radius: 10px !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+    font-weight: 600;
     font-size: 0.88rem;
-    color: rgba(255, 255, 255, 0.85);
-    user-select: none;
-    transition: color 0.2s ease;
+    padding: 0.55rem 1.2rem !important;
+    transition: all 0.2s ease;
   }
 
-  #domainAnnouncementModal .custom-control-label:hover {
-    color: #ffffff;
+  #desktopDownloadModal .btn-continue-web:hover {
+    background: rgba(255, 255, 255, 0.18) !important;
+    color: #ffffff !important;
   }
 
-  #domainAnnouncementModal .custom-control-input:checked ~ .custom-control-label::before {
-    background-color: #28a745 !important;
-    border-color: #5bda7d !important;
+  .login-desktop-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-top: 0.85rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    background: rgba(29, 104, 240, 0.22);
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    color: #dbeafe !important;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: all 0.2s ease;
   }
 
-  #domainAnnouncementModal .custom-control-label::before {
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 4px;
+  .login-desktop-trigger:hover {
+    background: rgba(29, 104, 240, 0.38);
+    color: #ffffff !important;
   }
 </style>
 
@@ -402,6 +424,11 @@
             </div>
             <button type="submit" class="btn btn-success btn-block">Sign In</button>
           </form>
+
+          <a href="{{ route('desktop.download') }}" class="login-desktop-trigger" download>
+            <i class="fab fa-windows"></i>
+            <span>Unduh Cash Bank Versi Desktop (Windows)</span>
+          </a>
          
 
       <!-- <div class="social-auth-links text-center mt-2 mb-3">
@@ -428,49 +455,43 @@
 </div>
 <!-- /.login-box -->
 
-<!-- Modal Informasi Domain Baru -->
-<div class="modal fade" id="domainAnnouncementModal" tabindex="-1" role="dialog" aria-labelledby="domainAnnouncementModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 480px;">
+<!-- Modal Permanen Unduh Cash Bank Versi Desktop (Windows) -->
+<div class="modal fade" id="desktopDownloadModal" tabindex="-1" role="dialog" aria-labelledby="desktopDownloadModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 470px;">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="domainAnnouncementModalLabel">
-          <i class="fas fa-globe text-success mr-2"></i> Informasi Domain Resmi
+        <h5 class="modal-title" id="desktopDownloadModalLabel">
+          <i class="fab fa-windows" style="color: #93c5fd;"></i>
+          <span>Cash Bank PTPN Versi Desktop (Windows)</span>
         </h5>
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
-      <div class="modal-body text-center px-4 pt-3 pb-2">
-        <div class="mb-3">
-          <span class="badge badge-success px-3 py-1 font-weight-bold" style="font-size: 0.78rem; letter-spacing: 0.5px;">
-            <i class="fas fa-bullhorn mr-1"></i> PENGUMUMAN RESMI
+      <div class="modal-body text-center px-4 pt-4 pb-3">
+        <div class="desktop-hero-icon">
+          <i class="fab fa-windows"></i>
+        </div>
+        <div class="mb-2">
+          <span class="desktop-beta-badge">
+            <i class="fas fa-flask"></i> Tahap Pengembangan
           </span>
         </div>
-        <p style="font-size: 0.95rem; line-height: 1.5; color: rgba(255,255,255,0.9);">
-          Sistem aplikasi <strong>Cash &amp; Bank</strong> kini telah aktif menggunakan domain resmi tersendiri:
+        <p class="desktop-subtitle mt-2">
+          Performa lebih cepat dan stabil
         </p>
-        <div class="domain-box">
-          <div class="domain-label"><i class="fas fa-link mr-1"></i> Alamat Website Baru</div>
-          <span class="domain-url" id="domainTargetText">https://cashbankreg5.my.id/</span>
-          <button type="button" class="btn btn-copy-domain" id="btnCopyDomain" title="Salin ke papan klip">
-            <i class="far fa-copy" id="copyIcon"></i> <span id="copyBtnText">Salin Alamat</span>
-          </button>
+        <a href="{{ route('desktop.download') }}" class="btn btn-download-desktop btn-block" id="btnDownloadDesktop" download>
+          <i class="fas fa-download"></i>
+          <span>Klik untuk Unduh</span>
+        </a>
+        <div class="desktop-note-box">
+          <i class="fas fa-info-circle mr-1" style="color: #93c5fd;"></i>
+          <strong>Catatan:</strong> Cash Bank Desktop masih dalam tahap pengembangan. Seluruh data tersinkronisasi secara realtime dengan server resmi Cash Bank. Jika mengalami kendala, Anda tetap dapat menggunakan versi website kapan saja.
         </div>
-        <p class="mb-2 text-white-50" style="font-size: 0.85rem; line-height: 1.4;">
-          <i class="fas fa-bookmark text-warning mr-1"></i> Mohon bookmark / simpan alamat domain <strong>cashbankreg5.my.id</strong> ini pada browser Anda untuk memudahkan akses login selanjutnya.
-        </p>
       </div>
-      <div class="modal-footer border-0 px-4 pb-4 pt-1 flex-column">
-        <div class="d-flex justify-content-center w-100 mb-3">
-          <div class="custom-control custom-checkbox">
-            <input type="checkbox" class="custom-control-input" id="dontShowDomainAgain">
-            <label class="custom-control-label" for="dontShowDomainAgain">
-              Jangan tampilkan lagi
-            </label>
-          </div>
-        </div>
-        <button type="button" class="btn btn-dismiss btn-block text-white mt-0" data-dismiss="modal">
-          <i class="fas fa-check-circle mr-1"></i> Mengerti &amp; Lanjutkan Login
+      <div class="modal-footer border-0 px-4 pb-4 pt-1">
+        <button type="button" class="btn btn-continue-web btn-block mt-0" data-dismiss="modal">
+          Lanjutkan Login di Website
         </button>
       </div>
     </div>
@@ -486,68 +507,16 @@
 
 
 <script>
-    // ===== Popup Pengumuman Domain Baru =====
+    // ===== Popup Permanen Unduh Cash Bank Desktop (muncul di setiap kunjungan halaman login) =====
     $(document).ready(function() {
-        var hideDomainNotice = localStorage.getItem('cb_hide_domain_notice');
-
-        if (hideDomainNotice !== 'true') {
-            $('#domainAnnouncementModal').appendTo('body').modal({
-                backdrop: true,
-                keyboard: true,
-                show: true
-            });
-        }
-
-        function saveDontShowPref() {
-            if ($('#dontShowDomainAgain').is(':checked')) {
-                localStorage.setItem('cb_hide_domain_notice', 'true');
-            } else {
-                localStorage.removeItem('cb_hide_domain_notice');
-            }
-        }
-
-        $('#dontShowDomainAgain').on('change', function() {
-            saveDontShowPref();
+        $('#desktopDownloadModal').appendTo('body').modal({
+            backdrop: true,
+            keyboard: true,
+            show: true
         });
 
-        $('#domainAnnouncementModal').on('hide.bs.modal', function () {
-            saveDontShowPref();
-        });
-
-        $('#domainAnnouncementModal').on('hidden.bs.modal', function () {
-            saveDontShowPref();
+        $('#desktopDownloadModal').on('hidden.bs.modal', function () {
             $('input[name="username"]').focus();
-        });
-
-        $('#btnCopyDomain').on('click', function() {
-            var url = $('#domainTargetText').text().trim();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(url).then(showCopied, fallbackCopy);
-            } else {
-                fallbackCopy();
-            }
-
-            function showCopied() {
-                $('#copyBtnText').text('Tersalin!');
-                $('#copyIcon').attr('class', 'fas fa-check text-success');
-                $('#btnCopyDomain').css('border-color', '#5bda7d');
-                setTimeout(function() {
-                    $('#copyBtnText').text('Salin Alamat');
-                    $('#copyIcon').attr('class', 'far fa-copy');
-                    $('#btnCopyDomain').css('border-color', '');
-                }, 2000);
-            }
-
-            function fallbackCopy() {
-                var $temp = $('<input>');
-                $('body').append($temp);
-                $temp.val(url).select();
-                try {
-                    document.execCommand('copy');
-                } catch (e) {}
-                $temp.remove();
-                showCopied();
-            }
         });
     });
 

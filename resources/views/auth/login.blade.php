@@ -484,6 +484,9 @@
           <i class="fas fa-download"></i>
           <span>Klik untuk Unduh</span>
         </a>
+        <div class="mt-2" style="font-size: 0.78rem; color: rgba(219, 234, 254, 0.85); line-height: 1.45;">
+          Ekstrak file <strong>.zip</strong>, jalankan <strong>Cash-Bank-PTPN-Setup.exe</strong>. Jika muncul peringatan Windows, klik <strong>More info &rarr; Run anyway</strong>.
+        </div>
         <div class="desktop-note-box">
           <i class="fas fa-info-circle mr-1" style="color: #93c5fd;"></i>
           <strong>Catatan:</strong> Cash Bank Desktop masih dalam tahap pengembangan. Seluruh data tersinkronisasi secara realtime dengan server resmi Cash Bank. Jika mengalami kendala, Anda tetap dapat menggunakan versi website kapan saja.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AdminDashboardController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\SyncController;
+use App\Http\Controllers\Api\V1\VaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -52,5 +53,22 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::patch('/bank/va/{id}/sap', [AdminDashboardController::class, 'updateVaSap'])
             ->whereNumber('id')
             ->name('bank.va.update-sap');
+    });
+
+    // Strict Virtual Account Role Gate — VA Dashboard, Cash Flow & Scoped Local-First Sync
+    Route::middleware(['cashbank.token:va'])->prefix('va')->name('va.')->group(function () {
+        Route::get('/dashboard', [VaController::class, 'dashboard'])->name('dashboard');
+        Route::get('/cashflow', [VaController::class, 'cashflow'])->name('cashflow');
+        Route::get('/cashflow/rincian', [VaController::class, 'cashflowRincian'])->name('cashflow.rincian');
+
+        Route::prefix('sync')->name('sync.')->group(function () {
+            Route::get('/master', [VaController::class, 'syncMaster'])->name('master');
+            Route::get('/stream/{table}', [VaController::class, 'syncStream'])
+                ->whereIn('table', ['bank_masuk', 'bank_keluars', 'cashflows'])
+                ->name('stream');
+            Route::get('/active-ids/{table}', [VaController::class, 'syncActiveIds'])
+                ->whereIn('table', ['bank_masuk', 'bank_keluars', 'cashflows'])
+                ->name('active-ids');
+        });
     });
 });

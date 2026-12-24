@@ -234,6 +234,7 @@ final class DesktopApiV1DashboardTest extends TestCase
             $table->string('posting_period')->nullable();
             $table->integer('bulan')->nullable();
             $table->integer('tahun')->nullable();
+            $table->string('name_of_offsetting_account')->nullable();
             $table->decimal('amount', 18, 2)->default(0);
             $table->text('text')->nullable();
             $table->string('reference_key')->nullable();
@@ -273,21 +274,32 @@ final class DesktopApiV1DashboardTest extends TestCase
             ->assertJsonPath('api_version', '1.0');
     }
 
-    public function test_login_issues_token_for_admin_and_blocks_non_admin_roles(): void
+    public function test_login_issues_token_for_admin_and_va_and_blocks_unsupported_roles(): void
     {
         $this->makeUser('admin_cb', 'admin');
         $va = BankTujuan::create(['nama_tujuan' => '81029155526 - GUMAS', 'sap' => '40.000.000']);
         $this->makeUser('81029155526', 'va', ['id_bank_tujuan' => $va->id_bank_tujuan]);
+        $this->makeUser('vendor_sap', 'vendor');
 
         $this->postJson('/api/v1/auth/login', [
             'username' => 'admin_cb',
             'password' => 'wrongpass',
         ])->assertStatus(422)->assertJsonPath('code', 'INVALID_CREDENTIALS');
 
+        // Unsupported role (vendor) blocked
         $this->postJson('/api/v1/auth/login', [
-            'username' => 'GUMAS',
+            'username' => 'vendor_sap',
             'password' => 'secret1234',
         ])->assertStatus(403)->assertJsonPath('code', 'FORBIDDEN_ROLE');
+
+        // VA login by unit code ("GUMAS") succeeds and gets role=va
+        $vaRes = $this->postJson('/api/v1/auth/login', [
+            'username' => 'GUMAS',
+            'password' => 'secret1234',
+        ])->assertOk()
+            ->assertJsonPath('user.role', 'va')
+            ->assertJsonPath('user.id_bank_tujuan', $va->id_bank_tujuan);
+        $this->assertNotEmpty((string) $vaRes->json('token'));
 
         $res = $this->postJson('/api/v1/auth/login', [
             'username' => 'admin_cb',
@@ -601,5 +613,173 @@ final class DesktopApiV1DashboardTest extends TestCase
         $this->withToken($this->issueToken($vaUser))
             ->getJson('/api/v1/admin/sync/master')
             ->assertStatus(403);
+    }
+
+    public function test_va_endpoints_are_strictly_scoped_and_compute_ledger_cashflow_and_rincian(): void
+    {
+        $va1Id = DB::table('bank_tujuan')->insertGetId(['nama_tujuan' => '81029155526 - GUMAS', 'sap' => '10.000.000']);
+        $va2Id = DB::table('bank_tujuan')->insertGetId(['nama_tujuan' => '81029155533 - PPPBB', 'sap' => '5.000.000']);
+
+        $vaUser = $this->makeUser('81029155526', 'va', ['id_bank_tujuan' => $va1Id]);
+        $vaToken = $this->issueToken($vaUser);
+        $adminToken = $this->issueToken($this->makeUser('admin_only', 'admin'));
+
+        // Admin cannot hit VA-only routes
+        $this->withToken($adminToken)->getJson('/api/v1/va/dashboard')->assertStatus(403);
+
+        // Seed transactions for VA1 and VA2 (VA2 must NEVER leak into VA1!)
+        DB::table('bank_masuk')->insert([
+            [
+                'id_bank_tujuan' => $va1Id,
+                'tanggal' => '2026-01-10',
+                'penerima' => 'HO Dropping',
+                'uraian' => 'Dropping VA GUMAS',
+                'debet' => 100000000,
+                'kredit' => 0,
+                'created_at' => '2026-01-10 08:00:00',
+                'updated_at' => '2026-01-10 08:00:00',
+            ],
+            [
+                'id_bank_tujuan' => $va2Id,
+                'tanggal' => '2026-01-10',
+                'penerima' => 'Other VA',
+                'uraian' => 'Rahasia PPPBB',
+                'debet' => 999999999,
+                'kredit' => 0,
+                'created_at' => '2026-01-10 08:00:00',
+                'updated_at' => '2026-01-10 08:00:00',
+            ],
+        ]);
+        DB::table('bank_keluars')->insert([
+            [
+                'id_bank_tujuan' => $va1Id,
+                'tanggal' => '2026-01-10',
+                'penerima' => 'CV Mitra',
+                'uraian' => 'Bayar Vendor',
+                'debet' => 0,
+                'kredit' => 35000000,
+                'created_at' => '2026-01-10 09:00:00',
+                'updated_at' => '2026-01-10 09:00:00',
+            ],
+            [
+                'id_bank_tujuan' => $va2Id,
+                'tanggal' => '2026-01-10',
+                'penerima' => 'Other Vendor',
+                'uraian' => 'Keluar PPPBB',
+                'debet' => 0,
+                'kredit' => 88888888,
+                'created_at' => '2026-01-10 09:00:00',
+                'updated_at' => '2026-01-10 09:00:00',
+            ],
+        ]);
+
+        DB::table('cashflow_references')->insert([
+            [
+                'reference_key' => 'A0101001',
+                'parent_key' => 'A0101',
+                'parent_name' => 'Penerimaan dari Pelanggan',
+                'uraian' => 'Penerimaan Penjualan CPO',
+            ],
+            [
+                'reference_key' => 'A0202001',
+                'parent_key' => 'A0202',
+                'parent_name' => 'Pembayaran kepada Karyawan',
+                'uraian' => 'Gaji Karyawan Pimpinan',
+            ],
+        ]);
+
+        DB::table('cashflows')->insert([
+            [
+                'id_bank_tujuan' => $va1Id,
+                'document_number' => 'DOC-001',
+                'posting_date' => '2026-01-15',
+                'bulan' => 1,
+                'tahun' => 2026,
+                'amount' => 50000000,
+                'reference_key_1' => 'A0101001',
+                'uraian' => 'Penjualan CPO',
+                'text' => 'Pelunasan invoice CPO',
+                'name_of_offsetting_account' => 'PT Pembeli Sawit',
+                'updated_at' => '2026-01-15 10:00:00',
+            ],
+            [
+                'id_bank_tujuan' => $va1Id,
+                'document_number' => 'DOC-002',
+                'posting_date' => '2026-01-20',
+                'bulan' => 1,
+                'tahun' => 2026,
+                'amount' => -20000000,
+                'reference_key_1' => 'A0202001',
+                'uraian' => 'Gaji Januari',
+                'text' => 'Transfer gaji Karpim',
+                'name_of_offsetting_account' => 'Bank Mandiri Payroll',
+                'updated_at' => '2026-01-20 10:00:00',
+            ],
+            [
+                'id_bank_tujuan' => $va2Id,
+                'document_number' => 'DOC-OTHER',
+                'posting_date' => '2026-01-20',
+                'bulan' => 1,
+                'tahun' => 2026,
+                'amount' => 777000000,
+                'reference_key_1' => 'A0101001',
+                'uraian' => 'Milik VA lain',
+                'text' => 'Rahasia',
+                'name_of_offsetting_account' => 'Lain',
+                'updated_at' => '2026-01-20 10:00:00',
+            ],
+        ]);
+
+        // 1. Scoped sync/master + stream + active-ids (must only see VA1!)
+        $this->withToken($vaToken)
+            ->getJson('/api/v1/va/sync/master')
+            ->assertOk()
+            ->assertJsonPath('va_id', $va1Id)
+            ->assertJsonPath('counts.bank_masuk', 1)
+            ->assertJsonPath('counts.bank_keluars', 1)
+            ->assertJsonPath('counts.cashflows', 2)
+            ->assertJsonCount(1, 'master.bank_tujuan')
+            ->assertJsonCount(2, 'master.cashflow_references');
+
+        $this->withToken($vaToken)
+            ->getJson('/api/v1/va/sync/stream/cashflows?cursor_id=0&limit=100')
+            ->assertOk()
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('rows.0.name_of_offsetting_account', 'PT Pembeli Sawit');
+
+        $this->withToken($vaToken)
+            ->getJson('/api/v1/va/sync/active-ids/bank_masuk')
+            ->assertOk()
+            ->assertJsonPath('total', 1);
+
+        // Invalid table blocked -> 404
+        $this->withToken($vaToken)->getJson('/api/v1/va/sync/stream/users')->assertStatus(404);
+
+        // 2. VA Dashboard ledger (masuk processed before keluar on same day -> saldo 100M then 65M)
+        $this->withToken($vaToken)
+            ->getJson('/api/v1/va/dashboard')
+            ->assertOk()
+            ->assertJsonPath('summary.total_debet', 100000000)
+            ->assertJsonPath('summary.total_kredit', 35000000)
+            ->assertJsonPath('summary.saldo_akhir', 65000000)
+            ->assertJsonPath('summary.total_transaksi', 2)
+            ->assertJsonPath('transactions.0.saldo', 100000000)
+            ->assertJsonPath('transactions.1.saldo', 65000000);
+
+        // 3. VA Cashflow report (penerimaan 50M, pengeluaran -20M, bersih 30M)
+        $this->withToken($vaToken)
+            ->getJson('/api/v1/va/cashflow?tahun=2026')
+            ->assertOk()
+            ->assertJsonPath('summary.penerimaan', 50000000)
+            ->assertJsonPath('summary.pengeluaran', -20000000)
+            ->assertJsonPath('summary.bersih', 30000000);
+
+        // 4. VA Cashflow rincian drill-down
+        $this->withToken($vaToken)
+            ->getJson('/api/v1/va/cashflow/rincian?tahun=2026&scope[]=A0202')
+            ->assertOk()
+            ->assertJsonPath('jumlah', 1)
+            ->assertJsonPath('total', -20000000)
+            ->assertJsonPath('rows.0.lawan', 'Bank Mandiri Payroll');
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateCashbankToken;
 use App\Http\Middleware\CheckRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -10,12 +11,14 @@ use Illuminate\Session\TokenMismatchException;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'check_role' => CheckRole::class
+            'check_role' => CheckRole::class,
+            'cashbank.token' => AuthenticateCashbankToken::class,
         ]);
 
         // Logout tidak perlu dicek CSRF: token yang kedaluwarsa (sesi lama/tab lama)

@@ -109,6 +109,12 @@ final class DesktopApiV1DashboardTest extends TestCase
             $table->timestamps();
         });
 
+        Schema::create('jenis_pembayarans', function (Blueprint $table) {
+            $table->id('id_jenis_pembayaran');
+            $table->string('nama_jenis_pembayaran');
+            $table->timestamps();
+        });
+
         Schema::create('rencana_penerimas', function (Blueprint $table) {
             $table->id('id_rencana_penerima');
             $table->unsignedBigInteger('id_kategori_kriteria')->nullable();
@@ -165,34 +171,46 @@ final class DesktopApiV1DashboardTest extends TestCase
 
         Schema::create('bank_masuk', function (Blueprint $table) {
             $table->id('id_bank_masuk');
+            $table->string('agenda_tahun')->nullable();
+            $table->string('no_bukti')->nullable();
             $table->unsignedBigInteger('id_sumber_dana')->nullable();
             $table->unsignedBigInteger('id_bank_tujuan')->nullable();
             $table->unsignedBigInteger('id_kategori_kriteria')->nullable();
             $table->unsignedBigInteger('id_sub_kriteria')->nullable();
             $table->unsignedBigInteger('id_item_sub_kriteria')->nullable();
+            $table->unsignedBigInteger('id_jenis_pembayaran')->nullable();
             $table->text('uraian')->nullable();
+            $table->decimal('nilai_rupiah', 20, 2)->default(0);
             $table->string('penerima')->nullable();
             $table->date('tanggal')->nullable();
             $table->decimal('debet', 20, 2)->default(0);
             $table->decimal('kredit', 20, 2)->default(0);
             $table->text('keterangan')->nullable();
+            $table->string('no_sap')->nullable();
             $table->timestamps();
         });
 
         Schema::create('bank_keluars', function (Blueprint $table) {
             $table->id('id_bank_keluar');
+            $table->string('no_agenda')->nullable();
+            $table->unsignedBigInteger('dokumen_id')->nullable();
+            $table->string('agenda_tahun')->nullable();
+            $table->string('no_bukti')->nullable();
             $table->unsignedBigInteger('id_sumber_dana')->nullable();
             $table->unsignedBigInteger('id_bank_tujuan')->nullable();
             $table->unsignedBigInteger('id_kategori_kriteria')->nullable();
             $table->unsignedBigInteger('id_sub_kriteria')->nullable();
             $table->unsignedBigInteger('id_item_sub_kriteria')->nullable();
+            $table->unsignedBigInteger('id_jenis_pembayaran')->nullable();
             $table->text('uraian')->nullable();
+            $table->decimal('nilai_rupiah', 20, 2)->default(0);
             $table->string('penerima')->nullable();
             $table->date('tanggal')->nullable();
             $table->decimal('debet', 20, 2)->default(0);
             $table->decimal('kredit', 20, 2)->default(0);
             $table->string('jenis_pembayaran')->nullable();
             $table->text('keterangan')->nullable();
+            $table->string('no_sap')->nullable();
             $table->timestamps();
         });
 
@@ -210,13 +228,17 @@ final class DesktopApiV1DashboardTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('id_bank_tujuan')->nullable();
             $table->string('profit_center')->nullable();
+            $table->string('nama_profit_center')->nullable();
             $table->string('document_number')->nullable();
             $table->date('posting_date')->nullable();
+            $table->string('posting_period')->nullable();
             $table->integer('bulan')->nullable();
             $table->integer('tahun')->nullable();
             $table->decimal('amount', 18, 2)->default(0);
             $table->text('text')->nullable();
+            $table->string('reference_key')->nullable();
             $table->string('reference_key_1')->nullable();
+            $table->string('reference_key_3')->nullable();
             $table->string('uraian')->nullable();
             $table->timestamps();
         });
@@ -481,5 +503,103 @@ final class DesktopApiV1DashboardTest extends TestCase
         $this->withToken($token)
             ->patchJson('/api/v1/admin/dashboard/bank/va/invalid/sap', ['sap' => '100'])
             ->assertStatus(404);
+    }
+
+    public function test_local_first_sync_endpoints_master_stream_delta_and_active_ids(): void
+    {
+        $admin = $this->makeUser('admin_sync', 'admin');
+        $token = $this->issueToken($admin);
+
+        $sdId = DB::table('sumber_dana')->insertGetId(['nama_sumber_dana' => 'Mandiri OPEX * 146-00-9702740-8']);
+        $vaId = DB::table('bank_tujuan')->insertGetId(['nama_tujuan' => '81029155533 - PPPBB', 'sap' => '5.000.000']);
+        DB::table('jenis_pembayarans')->insert(['nama_jenis_pembayaran' => 'Transfer']);
+
+        $oldTs = '2026-01-01 08:00:00';
+        $newTs = '2026-06-15 10:00:00';
+
+        $id1 = DB::table('bank_keluars')->insertGetId([
+            'id_sumber_dana' => $sdId,
+            'id_bank_tujuan' => $vaId,
+            'uraian' => 'Transaksi Lama',
+            'tanggal' => '2026-01-10',
+            'kredit' => 1000000,
+            'updated_at' => $oldTs,
+        ]);
+        $id2 = DB::table('bank_keluars')->insertGetId([
+            'id_sumber_dana' => $sdId,
+            'id_bank_tujuan' => $vaId,
+            'uraian' => 'Transaksi Baru 1',
+            'tanggal' => '2026-06-15',
+            'kredit' => 2000000,
+            'updated_at' => $newTs,
+        ]);
+        $id3 = DB::table('bank_keluars')->insertGetId([
+            'id_sumber_dana' => $sdId,
+            'id_bank_tujuan' => $vaId,
+            'uraian' => 'Transaksi Baru 2',
+            'tanggal' => '2026-06-15',
+            'kredit' => 3000000,
+            'updated_at' => $newTs,
+        ]);
+
+        // 1. Master bundle
+        $this->withToken($token)
+            ->getJson('/api/v1/admin/sync/master')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('counts.bank_keluars', 3)
+            ->assertJsonCount(1, 'master.sumber_dana')
+            ->assertJsonCount(1, 'master.bank_tujuan')
+            ->assertJsonCount(1, 'master.jenis_pembayarans');
+
+        // 2. Cursor-paginated full stream (limit=2 -> 2 pages)
+        $p1 = $this->withToken($token)
+            ->getJson('/api/v1/admin/sync/stream/bank_keluars?cursor_id=0&limit=2')
+            ->assertOk()
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('total_matching', 3)
+            ->assertJsonPath('has_more', true)
+            ->assertJsonPath('next_cursor', $id2);
+
+        $this->withToken($token)
+            ->getJson('/api/v1/admin/sync/stream/bank_keluars?cursor_id=' . $p1->json('next_cursor') . '&limit=2')
+            ->assertOk()
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('has_more', false)
+            ->assertJsonPath('next_cursor', $id3);
+
+        // 3. Delta stream (?since= filters only rows updated >= since - 5s)
+        $this->withToken($token)
+            ->getJson('/api/v1/admin/sync/stream/bank_keluars?cursor_id=0&limit=100&since=2026-06-01%2000:00:00')
+            ->assertOk()
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('total_matching', 2)
+            ->assertJsonPath('has_more', false);
+
+        // 4. Active IDs reconciliation
+        $this->withToken($token)
+            ->getJson('/api/v1/admin/sync/active-ids/bank_keluars')
+            ->assertOk()
+            ->assertJsonPath('total', 3)
+            ->assertJsonPath('ids', [$id1, $id2, $id3]);
+
+        // 5. Invalid table blocked by ->whereIn() -> 404
+        $this->withToken($token)
+            ->getJson('/api/v1/admin/sync/stream/users')
+            ->assertStatus(404);
+        $this->withToken($token)
+            ->getJson('/api/v1/admin/sync/active-ids/users')
+            ->assertStatus(404);
+
+        // 6. Invalid since timestamp -> 422
+        $this->withToken($token)
+            ->getJson('/api/v1/admin/sync/stream/bank_keluars?since=not-a-date')
+            ->assertStatus(422);
+
+        // 7. Non-admin VA token rejected -> 403
+        $vaUser = $this->makeUser('81029155599', 'va');
+        $this->withToken($this->issueToken($vaUser))
+            ->getJson('/api/v1/admin/sync/master')
+            ->assertStatus(403);
     }
 }

@@ -53,11 +53,13 @@ class AdminPlanningController extends Controller
         $tahun = $request->filled('tahun') && is_numeric($request->query('tahun'))
             ? (int) $request->query('tahun')
             : null;
-        $bulanDari = $request->filled('bulan_dari') && is_numeric($request->query('bulan_dari'))
-            ? max(1, min(12, (int) $request->query('bulan_dari')))
+        $rawDari = $request->query('bulan_dari', $request->query('dari_bulan'));
+        $rawSampai = $request->query('bulan_sampai', $request->query('sampai_bulan'));
+        $bulanDari = ($rawDari !== null && $rawDari !== '' && is_numeric($rawDari))
+            ? max(1, min(12, (int) $rawDari))
             : null;
-        $bulanSampai = $request->filled('bulan_sampai') && is_numeric($request->query('bulan_sampai'))
-            ? max(1, min(12, (int) $request->query('bulan_sampai')))
+        $bulanSampai = ($rawSampai !== null && $rawSampai !== '' && is_numeric($rawSampai))
+            ? max(1, min(12, (int) $rawSampai))
             : null;
         $search = trim((string) $request->query('search', ''));
         $page = max(1, (int) $request->query('page', 1));
@@ -114,6 +116,20 @@ class AdminPlanningController extends Controller
 
             $total = (clone $query)->count();
             $totalNilai = (float) ((clone $query)->sum('nilai_rupiah') ?? 0);
+            $countSiap = (clone $query)->where('status_pembayaran', 'siap_dibayar')->count();
+            $countSudah = (clone $query)->where('status_pembayaran', 'sudah_dibayar')->count();
+            $countBelum = max(0, $total - $countSiap - $countSudah);
+            $lastPage = max(1, (int) ceil($total / $perPage));
+
+            $availableYears = $conn->table('dokumens')
+                ->whereNotNull('tanggal_masuk')
+                ->selectRaw('DISTINCT YEAR(tanggal_masuk) as yr')
+                ->orderByDesc('yr')
+                ->pluck('yr')
+                ->filter(static fn ($y): bool => is_numeric($y) && (int) $y >= 2000 && (int) $y <= 2100)
+                ->map(static fn ($y): int => (int) $y)
+                ->values()
+                ->all();
 
             $rows = $query
                 ->orderBy('tanggal_masuk')
@@ -123,6 +139,9 @@ class AdminPlanningController extends Controller
                 ->get()
                 ->map(static function ($r): array {
                     $st = (string) ($r->status_pembayaran ?? '');
+                    $code = $st === 'sudah_dibayar'
+                        ? 'sudah'
+                        : ($st === 'siap_dibayar' ? 'siap' : 'belum');
                     return [
                         'id' => (int) $r->id,
                         'nomor_agenda' => (string) ($r->nomor_agenda ?? ''),
@@ -137,15 +156,30 @@ class AdminPlanningController extends Controller
                         'nilai_rupiah' => round((float) ($r->nilai_rupiah ?? 0), 2),
                         'current_handler' => (string) ($r->current_handler ?? ''),
                         'status_pembayaran' => $st,
-                        'status_label' => $st === 'sudah_dibayar'
+                        'status_code' => $code,
+                        'status_label' => $code === 'sudah'
                             ? 'Sudah Dibayar'
-                            : ($st === 'siap_dibayar' ? 'Siap Bayar' : 'Belum Siap'),
+                            : ($code === 'siap' ? 'Siap Dibayar' : 'Belum Dibayar'),
                     ];
                 })
                 ->all();
 
             return response()->json([
                 'success' => true,
+                'available_years' => $availableYears,
+                'summary' => [
+                    'total' => $total,
+                    'belum' => $countBelum,
+                    'siap' => $countSiap,
+                    'sudah' => $countSudah,
+                    'total_nilai' => round($totalNilai, 2),
+                ],
+                'pagination' => [
+                    'page' => $page,
+                    'per_page' => $perPage,
+                    'total' => $total,
+                    'last_page' => $lastPage,
+                ],
                 'rows' => $rows,
                 'total' => $total,
                 'total_nilai' => round($totalNilai, 2),

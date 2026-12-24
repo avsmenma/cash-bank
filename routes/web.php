@@ -30,11 +30,11 @@ use App\Http\Controllers\TwoFactorController;
 Route::get('/', fn() => view('auth.login'));
 Route::get('/login', fn() => view('auth.login'))->name('login');
 Route::get('/download/cashbank-desktop', function () {
-    $path = storage_path('app/desktop/Cash-Bank-PTPN-Setup.exe');
+    $path = storage_path('app/desktop/Cash-Bank-PTPN-Desktop-Windows.zip');
     abort_unless(is_file($path), 404, 'Installer Cash Bank Desktop belum tersedia.');
 
-    return response()->download($path, 'Cash-Bank-PTPN-Setup.exe', [
-        'Content-Type' => 'application/octet-stream',
+    return response()->download($path, 'Cash-Bank-PTPN-Desktop-Windows.zip', [
+        'Content-Type' => 'application/zip',
         'Cache-Control' => 'no-store, no-cache, must-revalidate',
     ]);
 })->name('desktop.download');

@@ -34,10 +34,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware(['cashbank.token:admin'])->prefix('admin/sync')->name('admin.sync.')->group(function () {
         Route::get('/master', [SyncController::class, 'master'])->name('master');
         Route::get('/stream/{table}', [SyncController::class, 'stream'])
-            ->whereIn('table', ['bank_masuk', 'bank_keluars', 'cashflows'])
+            ->whereIn('table', ['bank_masuk', 'bank_keluars', 'cashflows', 'spp'])
             ->name('stream');
         Route::get('/active-ids/{table}', [SyncController::class, 'activeIds'])
-            ->whereIn('table', ['bank_masuk', 'bank_keluars', 'cashflows'])
+            ->whereIn('table', ['bank_masuk', 'bank_keluars', 'cashflows', 'spp'])
             ->name('active-ids');
     });
 

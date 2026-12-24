@@ -101,6 +101,28 @@ class SyncController extends Controller
                 'updated_at',
             ],
         ],
+        'spp' => [
+            'connection' => 'mysql_agenda_online',
+            'table' => 'dokumens',
+            'pk' => 'id',
+            'columns' => [
+                'id',
+                'nomor_agenda',
+                'tanggal_masuk',
+                'nomor_spp',
+                'tanggal_spp',
+                'uraian_spp',
+                'tanggal_spk',
+                'tanggal_berakhir_spk',
+                'tanggal_berita_acara',
+                'dibayar_kepada',
+                'nilai_rupiah',
+                'current_handler',
+                'status_pembayaran',
+                'tanggal_dibayar',
+                'updated_at',
+            ],
+        ],
     ];
 
     /**
@@ -209,10 +231,18 @@ class SyncController extends Controller
                 ->get(),
         ];
 
+        $sppCount = 0;
+        try {
+            $sppCount = DB::connection('mysql_agenda_online')->table('dokumens')->count();
+        } catch (\Throwable) {
+            $sppCount = 0;
+        }
+
         $counts = [
             'bank_masuk' => DB::table('bank_masuk')->count(),
             'bank_keluars' => DB::table('bank_keluars')->count(),
             'cashflows' => DB::table('cashflows')->count(),
+            'spp' => $sppCount,
         ];
 
         return response()->json([
@@ -254,20 +284,42 @@ class SyncController extends Controller
             }
         }
 
-        $baseQuery = DB::table($table);
-        if ($sinceCutoff !== null) {
-            $baseQuery->where('updated_at', '>=', $sinceCutoff);
+        $connName = $meta['connection'] ?? null;
+        $sourceTable = $meta['table'] ?? $table;
+        $db = $connName ? DB::connection($connName) : DB::connection();
+
+        try {
+            $baseQuery = $db->table($sourceTable);
+            if ($sinceCutoff !== null) {
+                $baseQuery->where('updated_at', '>=', $sinceCutoff);
+            }
+
+            $totalMatching = $cursorId === 0 ? (clone $baseQuery)->count() : null;
+
+            $rows = $baseQuery
+                ->select($meta['columns'])
+                ->where($pk, '>', $cursorId)
+                ->orderBy($pk)
+                ->limit($limit + 1)
+                ->get()
+                ->all();
+        } catch (\Throwable $e) {
+            if ($table === 'spp') {
+                return response()->json([
+                    'success' => true,
+                    'table' => $table,
+                    'pk' => $pk,
+                    'rows' => [],
+                    'count' => 0,
+                    'total_matching' => 0,
+                    'next_cursor' => $cursorId,
+                    'has_more' => false,
+                    'warning' => 'Database Agenda Online sementara tidak dapat diakses.',
+                    'server_time' => now()->format('Y-m-d H:i:s'),
+                ]);
+            }
+            throw $e;
         }
-
-        $totalMatching = $cursorId === 0 ? (clone $baseQuery)->count() : null;
-
-        $rows = $baseQuery
-            ->select($meta['columns'])
-            ->where($pk, '>', $cursorId)
-            ->orderBy($pk)
-            ->limit($limit + 1)
-            ->get()
-            ->all();
 
         $hasMore = count($rows) > $limit;
         if ($hasMore) {
@@ -304,11 +356,26 @@ class SyncController extends Controller
         }
 
         $pk = $meta['pk'];
-        $ids = DB::table($table)
-            ->orderBy($pk)
-            ->pluck($pk)
-            ->map(static fn ($v): int => (int) $v)
-            ->all();
+        $connName = $meta['connection'] ?? null;
+        $sourceTable = $meta['table'] ?? $table;
+        $db = $connName ? DB::connection($connName) : DB::connection();
+
+        try {
+            $ids = $db->table($sourceTable)
+                ->orderBy($pk)
+                ->pluck($pk)
+                ->map(static fn ($v): int => (int) $v)
+                ->all();
+        } catch (\Throwable) {
+            if ($table === 'spp') {
+                return response()->json([
+                    'success' => false,
+                    'table' => $table,
+                    'message' => 'Database Agenda Online sementara tidak dapat diakses.',
+                ], 503);
+            }
+            throw new \RuntimeException("Gagal membaca active-ids {$table}");
+        }
 
         return response()->json([
             'success' => true,

@@ -234,6 +234,9 @@ final class DesktopApiV1DashboardTest extends TestCase
             $table->string('posting_period')->nullable();
             $table->integer('bulan')->nullable();
             $table->integer('tahun')->nullable();
+            $table->string('account')->nullable();
+            $table->string('gl_account_desc')->nullable();
+            $table->string('offsetting_account')->nullable();
             $table->string('name_of_offsetting_account')->nullable();
             $table->decimal('amount', 18, 2)->default(0);
             $table->text('text')->nullable();
@@ -781,5 +784,117 @@ final class DesktopApiV1DashboardTest extends TestCase
             ->assertJsonPath('jumlah', 1)
             ->assertJsonPath('total', -20000000)
             ->assertJsonPath('rows.0.lawan', 'Bank Mandiri Payroll');
+    }
+
+    public function test_admin_phase2_planning_and_bank_crud_endpoints(): void
+    {
+        $admin = $this->makeUser('admin_p2', 'admin');
+        $token = $this->issueToken($admin);
+
+        $sdId = DB::table('sumber_dana')->insertGetId(['nama_sumber_dana' => 'Mandiri OPEX * 146-00-9702740-8']);
+        $katKeluar = DB::table('kategori_kriteria')->insertGetId(['nama_kriteria' => 'Kebutuhan Gaji, Upah dan Tunjangan', 'tipe' => 'Keluar']);
+        $katPen = DB::table('kategori_kriteria')->insertGetId(['nama_kriteria' => 'Penjualan CPO (Minyak Sawit)', 'tipe' => 'Penerima']);
+        $subId = DB::table('sub_kriteria')->insertGetId(['id_kategori_kriteria' => $katKeluar, 'nama_sub_kriteria' => 'Karyawan Pimpinan']);
+        $itemId = DB::table('item_sub_kriteria')->insertGetId(['id_sub_kriteria' => $subId, 'nama_item_sub_kriteria' => 'Gaji dan Tunjangan']);
+        $jpId = DB::table('jenis_pembayarans')->insertGetId(['nama_jenis_pembayaran' => 'Transfer']);
+
+        // 1. Permintaan & Dropping batch save
+        $this->withToken($token)->postJson('/api/v1/admin/permintaan/save-batch', [
+            'items' => [['item' => $itemId, 'sub_kriteria' => $subId, 'bulan' => 2, 'tahun' => 2026, 'kolom' => 'M1', 'nilai' => 25000]],
+        ])->assertOk()->assertJsonPath('saved', 1);
+
+        $this->withToken($token)->postJson('/api/v1/admin/dropping/save-batch', [
+            'items' => [['item' => $itemId, 'sub_kriteria' => $subId, 'bulan' => 2, 'tahun' => 2026, 'kolom' => 'M2', 'nilai' => 15000]],
+        ])->assertOk()->assertJsonPath('saved', 1);
+
+        // 2. Penerimaan CRUD + Rencana batch save
+        $penCreate = $this->withToken($token)->postJson('/api/v1/admin/penerima', [
+            'id_kategori_kriteria' => $katPen,
+            'pembeli' => 'PT Sawit Jaya',
+            'tanggal' => '2026-02-10',
+            'volume' => 50,
+            'harga' => 1000000,
+            'nilai' => 50000000,
+            'ppn' => 5500000,
+            'potppn' => 0,
+            'nilai_inc_ppn' => 55500000,
+        ])->assertStatus(201);
+        $penId = (int) $penCreate->json('id_penerima');
+
+        $this->withToken($token)->putJson("/api/v1/admin/penerima/{$penId}", [
+            'id_kategori_kriteria' => $katPen,
+            'pembeli' => 'PT Sawit Jaya Updated',
+            'tanggal' => '2026-02-10',
+            'volume' => 60,
+            'harga' => 1000000,
+            'nilai' => 60000000,
+            'ppn' => 6600000,
+            'potppn' => 0,
+            'nilai_inc_ppn' => 66600000,
+        ])->assertOk();
+
+        $this->withToken($token)->postJson('/api/v1/admin/penerima/rencana/save-batch', [
+            'tahun' => 2026,
+            'rows' => [['kategori' => $katPen, 'bulan' => 'februari', 'nilai' => 80000]],
+        ])->assertOk()->assertJsonPath('saved', 1);
+
+        $this->withToken($token)->deleteJson('/api/v1/admin/penerima/bulk', ['ids' => [$penId]])
+            ->assertOk()->assertJsonPath('deleted', 1);
+
+        // 3. VA Accounts CRUD + Bank Masuk / Keluar CRUD + Bulk Delete
+        $vaCreate = $this->withToken($token)->postJson('/api/v1/admin/va-accounts', [
+            'nama_tujuan' => '81029155599 - TESTUNIT',
+        ])->assertStatus(201);
+        $vaId = (int) $vaCreate->json('va.id_bank_tujuan');
+
+        $this->withToken($token)->putJson("/api/v1/admin/va-accounts/{$vaId}", [
+            'nama_tujuan' => '81029155599 - TESTUNIT2',
+        ])->assertOk()->assertJsonPath('va.nama_tujuan', '81029155599 - TESTUNIT2');
+
+        $bmRes = $this->withToken($token)->postJson('/api/v1/admin/bank-masuk', [
+            'tanggal' => '2026-02-11',
+            'id_sumber_dana' => $sdId,
+            'id_bank_tujuan' => $vaId,
+            'id_jenis_pembayaran' => $jpId,
+            'uraian' => 'Setoran Uji',
+            'debet' => 12500000,
+        ])->assertStatus(201);
+        $bmId = (int) $bmRes->json('row.id_bank_masuk');
+
+        $this->withToken($token)->putJson("/api/v1/admin/bank-masuk/{$bmId}", [
+            'uraian' => 'Setoran Uji Updated',
+            'debet' => 15000000,
+        ])->assertOk()->assertJsonPath('row.uraian', 'Setoran Uji Updated');
+
+        $this->withToken($token)->deleteJson('/api/v1/admin/bank-masuk/bulk', ['ids' => [$bmId]])
+            ->assertOk()->assertJsonPath('deleted', 1);
+
+        $bkRes = $this->withToken($token)->postJson('/api/v1/admin/bank-keluar', [
+            'tanggal' => '2026-02-12',
+            'id_sumber_dana' => $sdId,
+            'id_bank_tujuan' => $vaId,
+            'id_kategori_kriteria' => $katKeluar,
+            'id_sub_kriteria' => $subId,
+            'id_item_sub_kriteria' => $itemId,
+            'id_jenis_pembayaran' => $jpId,
+            'uraian' => 'Pengeluaran Uji',
+            'kredit' => 4500000,
+        ])->assertStatus(201);
+        $bkId = (int) $bkRes->json('row.id_bank_keluar');
+
+        $this->withToken($token)->putJson("/api/v1/admin/bank-keluar/{$bkId}", [
+            'id_kategori_kriteria' => '-',
+            'uraian' => 'Pengeluaran Reset Kategori',
+        ])->assertOk()
+            ->assertJsonPath('row.id_kategori_kriteria', null)
+            ->assertJsonPath('row.id_sub_kriteria', null);
+
+        $this->withToken($token)->deleteJson('/api/v1/admin/bank-keluar/bulk', ['ids' => [$bkId]])
+            ->assertOk()->assertJsonPath('deleted', 1);
+
+        $this->withToken($token)->deleteJson("/api/v1/admin/va-accounts/{$vaId}")->assertOk();
+
+        // Non-numeric ID rejected -> 404
+        $this->withToken($token)->putJson('/api/v1/admin/bank-keluar/abc', ['uraian' => 'x'])->assertStatus(404);
     }
 }

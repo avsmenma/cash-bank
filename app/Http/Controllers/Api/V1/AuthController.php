@@ -69,13 +69,21 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // Phase 1 Cash Bank Desktop enforces Admin role gate unless caller explicitly supports other roles
+        // Cash Bank Desktop supports Admin and Virtual Account (VA) roles
         $role = strtolower(trim((string) ($user->role ?? '')));
-        if ($role !== 'admin') {
+        if (!in_array($role, ['admin', 'va'], true)) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',
-                'message' => 'Aplikasi Desktop Cash Bank Tahap 1 khusus untuk Role Admin. Role akun Anda: ' . ($user->role ?? 'unknown') . '.',
+                'message' => 'Aplikasi Desktop Cash Bank saat ini mendukung Role Admin dan Virtual Account (VA). Role akun Anda: ' . ($user->role ?? 'unknown') . '.',
+            ], 403);
+        }
+
+        if ($role === 'va' && empty($user->id_bank_tujuan)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'MISSING_VA_MAPPING',
+                'message' => 'Akun Virtual Account ini belum terhubung ke unit Bank Tujuan.',
             ], 403);
         }
 
